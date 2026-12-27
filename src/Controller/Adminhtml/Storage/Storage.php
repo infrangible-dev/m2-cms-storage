@@ -2,43 +2,40 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CmsStorage\Controller\Adminhtml\Storage;
 
 use Magento\Backend\App\Action;
-use Magento\Backend\App\Action\Context;
-use Magento\Framework\View\Result\Page;
-use Magento\Framework\View\Result\PageFactory;
+use Magento\Backend\Model\View\Result\Page;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\ResultFactory;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Shows the page with the button that opens the media gallery.
  */
-class Storage extends Action
+class Storage extends Action implements HttpGetActionInterface
 {
-    /** @var PageFactory */
-    protected $resultPageFactory;
+    /** @var string */
+    public const ADMIN_RESOURCE = 'Infrangible_CmsStorage::infrangible_cms_storage';
 
-    public function __construct(Context $context, PageFactory $resultPageFactory)
-    {
-        parent::__construct($context);
-
-        $this->resultPageFactory = $resultPageFactory;
-    }
-
+    /**
+     * Shows the page.
+     *
+     * @return Page
+     */
     public function execute(): Page
     {
-        /** @var \Magento\Backend\Model\View\Result\Page $resultPage */
-        $resultPage = $this->resultPageFactory->create();
+        /** @var Page $page */
+        $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
 
-        $resultPage->setActiveMenu('Infrangible_CmsStorage::infrangible_cms_storage');
-        $resultPage->getConfig()->getTitle()->prepend(__('CMS Storage'));
+        $page->setActiveMenu('Infrangible_CmsStorage::infrangible_cms_storage');
+        $page->getConfig()->getTitle()->prepend(__('CMS Storage')->render());
 
-        return $resultPage;
-    }
-
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Infrangible_CmsStorage::infrangible_cms_storage');
+        return $page;
     }
 }

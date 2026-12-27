@@ -2,10 +2,15 @@
 
 <!--
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="Infrangible\CmsStorage\Model\GalleryUploaderFactory" type="Magento\MediaStorage\Model\File\UploaderFactory">
+        <arguments>
+            <argument name="instanceName" xsi:type="string">Infrangible\CmsStorage\Model\Uploader</argument>
+        </arguments>
+    </virtualType>
     <type name="Magento\Cms\Block\Adminhtml\Wysiwyg\Images\Content">
         <plugin name="infrangible_cmsstorage" type="Infrangible\CmsStorage\Plugin\Cms\Block\Adminhtml\Wysiwyg\Images\Content"/>
     </type>
@@ -17,6 +22,7 @@
     </type>
     <type name="Magento\Cms\Model\Wysiwyg\Images\Storage">
         <arguments>
+            <argument name="uploaderFactory" xsi:type="object">Infrangible\CmsStorage\Model\GalleryUploaderFactory</argument>
             <argument name="extensions" xsi:type="array">
                 <item name="allowed" xsi:type="array">
                     <item name="mp4" xsi:type="string">video/mp4</item>

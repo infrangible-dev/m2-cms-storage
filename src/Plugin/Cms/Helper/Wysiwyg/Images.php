@@ -2,54 +2,51 @@
 
 declare(strict_types=1);
 
+/**
+ * @author      Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
+ * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
 namespace Infrangible\CmsStorage\Plugin\Cms\Helper\Wysiwyg;
 
 use Infrangible\CmsStorage\Helper\Data;
+use Magento\Cms\Helper\Wysiwyg\Images as ImagesHelper;
 
 /**
- * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
- * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ * Inserts the address of files of the added types instead of an image.
  */
 class Images
 {
-    /** @var Data */
-    protected $cmsStorageHelper;
-
-    public function __construct(Data $cmsStorageHelper)
+    /**
+     * @param Data $cmsStorageHelper
+     */
+    public function __construct(protected Data $cmsStorageHelper)
     {
-        $this->cmsStorageHelper = $cmsStorageHelper;
     }
 
     /**
-     * Prepare Image insertion declaration for Wysiwyg or textarea(as_is mode)
+     * Returns the directive with the address of the file.
+     *
+     * @param ImagesHelper $subject
+     * @param callable $proceed
+     * @param string $filename
+     * @param bool $renderAsTag
+     *
+     * @return string
      */
     public function aroundGetImageHtmlDeclaration(
-        \Magento\Cms\Helper\Wysiwyg\Images $subject,
+        ImagesHelper $subject,
         callable $proceed,
-        string $filename,
-        bool $renderAsTag = false
+        $filename,
+        $renderAsTag = false
     ): string {
-        if ($this->cmsStorageHelper->isAddedFileType($filename)) {
-            $fileUrl = $subject->getCurrentUrl() . $filename;
-
-            $mediaUrl = $subject->getBaseUrl();
-
-            $mediaPath = str_replace(
-                $mediaUrl,
-                '',
-                $fileUrl
-            );
-
-            return sprintf(
-                '{{media url="%s"}}',
-                $mediaPath
-            );
+        if (! $this->cmsStorageHelper->isAddedFileType($filename)) {
+            return $proceed($filename, $renderAsTag);
         }
 
-        return $proceed(
-            $filename,
-            $renderAsTag
-        );
+        $mediaPath = str_replace($subject->getBaseUrl(), '', $subject->getCurrentUrl() . $filename);
+
+        return sprintf('{{media url="%s"}}', $mediaPath);
     }
 }

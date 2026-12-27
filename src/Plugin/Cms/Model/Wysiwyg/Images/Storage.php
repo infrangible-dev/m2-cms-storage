@@ -2,116 +2,87 @@
 
 declare(strict_types=1);
 
-namespace Infrangible\CmsStorage\Plugin\Cms\Model\Wysiwyg\Images;
-
-use Exception;
-use Infrangible\CmsStorage\Helper\Data;
-use Magento\Framework\App\Filesystem\DirectoryList;
-use Magento\Framework\Exception\FileSystemException;
-use Magento\Framework\Exception\ValidatorException;
-use Magento\Framework\Filesystem;
-use Magento\Framework\Filesystem\Directory\Write;
-use Magento\Framework\Filesystem\Io\File;
-use Magento\Framework\Image\AdapterFactory;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CmsStorage\Plugin\Cms\Model\Wysiwyg\Images;
+
+use Infrangible\CmsStorage\Helper\Data;
+use Magento\Cms\Helper\Wysiwyg\Images;
+use Magento\Cms\Model\Wysiwyg\Images\Storage as ImagesStorage;
+use Magento\Framework\View\Asset\Repository;
+
+/**
+ * Shows the added file types in the media gallery without resizing them, which Magento cannot.
  */
 class Storage
 {
-    /** @var Data */
-    protected $cmsStorageHelper;
-
-    /** @var AdapterFactory */
-    protected $imageFactory;
-
-    /** @var File */
-    protected $ioFile;
-
-    /** @var Write */
-    protected $directory;
-
     /**
-     * @throws FileSystemException
+     * @param Data $cmsStorageHelper
+     * @param Images $imagesHelper
+     * @param Repository $assetRepository
      */
     public function __construct(
-        Data $cmsStorageHelper,
-        AdapterFactory $imageFactory,
-        File $ioFile,
-        Filesystem $filesystem
+        protected Data $cmsStorageHelper,
+        protected Images $imagesHelper,
+        protected Repository $assetRepository
     ) {
-        $this->cmsStorageHelper = $cmsStorageHelper;
-
-        $this->imageFactory = $imageFactory;
-        $this->ioFile = $ioFile;
-        $this->directory = $filesystem->getDirectoryWrite(DirectoryList::MEDIA);
     }
 
     /**
+     * Does not create a preview of the added file types.
+     *
+     * @param ImagesStorage $subject
+     * @param callable $proceed
+     * @param string $source
+     * @param bool $keepRatio
+     *
+     * @return bool|string
      * @noinspection PhpUnusedParameterInspection
      */
-    public function beforeUploadFile(
-        \Magento\Cms\Model\Wysiwyg\Images\Storage $subject,
-        string $targetPath,
-        ?string $type = null
-    ): array {
-        if (is_null($type)) {
-            $type = 'image';
-        }
-
-        return [$targetPath, $type];
+    public function aroundResizeFile(
+        ImagesStorage $subject,
+        callable $proceed,
+        $source,
+        $keepRatio = true
+    ): bool|string {
+        return $this->cmsStorageHelper->isAddedFileType($source) ? false : $proceed($source, $keepRatio);
     }
 
     /**
+     * Returns the address of the image itself or the icon of the file type.
+     *
+     * @param ImagesStorage $subject
+     * @param bool|string $result
+     * @param string|null $filePath
+     *
      * @return bool|string
-     * @throws FileSystemException
-     * @throws ValidatorException
-     * @throws Exception
+     * @noinspection PhpUnusedParameterInspection
      */
-    public function aroundResizeFile(
-        \Magento\Cms\Model\Wysiwyg\Images\Storage $subject,
-        callable $proceed,
-        string $source,
-        bool $keepRatio = true
-    ) {
-        if (! $this->cmsStorageHelper->isAddedFileType($source)) {
-            return $proceed(
-                $source,
-                $keepRatio
+    public function afterGetThumbnailUrl(ImagesStorage $subject, bool|string $result, $filePath): bool|string
+    {
+        $filePath = (string)$filePath;
+
+        if (! $this->cmsStorageHelper->isAddedFileType($filePath)) {
+            return $result;
+        }
+
+        $storageRoot = $this->imagesHelper->getStorageRoot();
+
+        if ($this->cmsStorageHelper->isImageFileType($filePath) && str_starts_with($filePath, $storageRoot)) {
+            return sprintf(
+                '%s/%s?rand=%d',
+                rtrim($this->imagesHelper->getBaseUrl(), '/'),
+                ltrim(substr($filePath, strlen($storageRoot)), '/'),
+                time()
             );
         }
 
-        $currentPath = __DIR__;
-
-        $pathInfo = pathinfo($source);
-
-        $source = sprintf(
-            '%s/../../../../../view/adminhtml/web/images/%s.png',
-            $currentPath,
-            $pathInfo[ 'extension' ]
+        return $this->assetRepository->getUrl(
+            sprintf('Infrangible_CmsStorage::images/%s.png', $this->cmsStorageHelper->getFileType($filePath))
         );
-
-        $targetDir = $subject->getThumbsPath($source);
-
-        $image = $this->imageFactory->create();
-
-        $image->open($source);
-        $image->keepAspectRatio($keepRatio);
-        $image->resize(
-            100,
-            75
-        );
-
-        $dest = $targetDir . '/' . $this->ioFile->getPathInfo($source)[ 'basename' ];
-
-        $image->save($dest);
-
-        if ($this->directory->isFile($this->directory->getRelativePath($dest))) {
-            return $dest;
-        }
-
-        return false;
     }
 }

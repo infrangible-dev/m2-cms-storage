@@ -1,37 +1,50 @@
-<?php /** @noinspection PhpDeprecationInspection */
+<?php
+
 declare(strict_types=1);
-
-namespace Infrangible\CmsStorage\Plugin\Cms\Block\Adminhtml\Wysiwyg\Images\Content;
-
-use Magento\Framework\Exception\LocalizedException;
 
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CmsStorage\Plugin\Cms\Block\Adminhtml\Wysiwyg\Images\Content;
+
+use Magento\Cms\Block\Adminhtml\Wysiwyg\Images\Content\Files as FilesBlock;
+use Magento\Framework\DataObject;
+use Magento\Framework\Escaper;
+
+/**
+ * Shows the full names of the files as tooltips, because the gallery shortens them.
  */
 class Files
 {
     /**
-     * @throws LocalizedException
+     * @param Escaper $escaper
      */
-    public function afterToHtml(
-        \Magento\Cms\Block\Adminhtml\Wysiwyg\Images\Content\Files $subject,
-        string $result
-    ): string {
-        /** @var \Infrangible\CmsStorage\Block\Adminhtml\Storage\Files $filesBlock */
-        $filesBlock = $subject->getLayout()->createBlock(\Infrangible\CmsStorage\Block\Adminhtml\Storage\Files::class);
+    public function __construct(protected Escaper $escaper)
+    {
+    }
 
+    /**
+     * Adds the name to the element of each file.
+     *
+     * @param FilesBlock $subject
+     * @param string $result
+     *
+     * @return string
+     */
+    public function afterToHtml(FilesBlock $subject, string $result): string
+    {
+        $titles = [];
+
+        /** @var DataObject $file */
         foreach ($subject->getFiles() as $file) {
-            $fileId = $subject->escapeHtmlAttr($subject->getFileId($file));
-            $fileName = $subject->escapeHtmlAttr($subject->getFileName($file));
+            $id = sprintf('id="%s"', $this->escaper->escapeHtmlAttr($subject->getFileId($file)));
 
-            $filesBlock->addTitle(
-                $fileId,
-                $fileName
-            );
+            $titles[$id] = sprintf('%s title="%s"', $id, $this->escaper->escapeHtmlAttr($subject->getFileName($file)));
         }
 
-        return $result . $filesBlock->toHtml();
+        return strtr($result, $titles);
     }
 }

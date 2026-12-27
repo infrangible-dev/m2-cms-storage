@@ -2,30 +2,37 @@
 
 declare(strict_types=1);
 
-namespace Infrangible\CmsStorage\Plugin\Cms\Block\Adminhtml\Wysiwyg\Images;
-
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\View\Element\Context;
-
 /**
  * @author      Andreas Knollmann
- * @copyright   Copyright (c) 2014-2025 Softwareentwicklung Andreas Knollmann
+ * @copyright   Copyright (c) 2014-2026 Softwareentwicklung Andreas Knollmann
  * @license     http://www.opensource.org/licenses/mit-license.php MIT
+ */
+
+namespace Infrangible\CmsStorage\Plugin\Cms\Block\Adminhtml\Wysiwyg\Images;
+
+use Magento\Cms\Block\Adminhtml\Wysiwyg\Images\Content as ImagesContent;
+use Magento\Framework\App\RequestInterface;
+
+/**
+ * Removes the button to insert files if the gallery is opened from the storage page.
  */
 class Content
 {
-    /** @var RequestInterface */
-    protected $request;
-
-    public function __construct(Context $context)
+    /**
+     * @param RequestInterface $request
+     */
+    public function __construct(protected RequestInterface $request)
     {
-        $this->request = $context->getRequest();
     }
 
     /**
-     * @noinspection PhpUnusedParameterInspection
+     * Removes the button before the buttons are displayed.
+     *
+     * @param ImagesContent $subject
+     *
+     * @return void
      */
-    public function beforeGetButtonsHtml(\Magento\Cms\Block\Adminhtml\Wysiwyg\Images\Content $subject, $region = null)
+    public function beforeGetButtonsHtml(ImagesContent $subject): void
     {
         if ($this->request->getParam('no_adding')) {
             $subject->removeButton('insert_files');
